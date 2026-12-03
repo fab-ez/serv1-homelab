@@ -1,0 +1,19 @@
+- Servidor:
+    - Homepage:
+        icon: homepage.png
+        description: Este panel de control
+        server: local
+        container: homepage
+    - Avisos (ntfy):
+        icon: ntfy.png
+        href: https://ntfy.sh
+        description: Notificaciones de luz y bateria al celular
+
+- Casa:
+    - Home Assistant:
+        icon: home-assistant.png
+        href: http://serv1.local:8123
+        description: Control de la casa (tele, Alexa, focos)
+        server: local
+        container: homeassistant
+

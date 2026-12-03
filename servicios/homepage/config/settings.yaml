@@ -1,0 +1,15 @@
+title: Serv1
+language: es
+theme: dark
+color: slate
+headerStyle: boxed
+layout:
+  Servidor:
+    style: row
+    columns: 3
+  Servicios:
+    style: row
+    columns: 3
+  Casa:
+    style: row
+    columns: 3

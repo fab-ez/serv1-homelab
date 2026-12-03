@@ -1,0 +1,7 @@
+[Unit]
+Description=Revisa corriente y bateria de Serv1
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/serv1-aviso revisar

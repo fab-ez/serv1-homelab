@@ -1,0 +1,20 @@
+- greeting:
+    text_size: xl
+    text: Panel de Serv1
+- resources:
+    label: Sistema
+    cpu: true
+    memory: true
+    cputemp: true
+    uptime: true
+    units: metric
+- resources:
+    label: Disco
+    disk: /host
+- datetime:
+    text_size: l
+    locale: es
+    format:
+      dateStyle: full
+      timeStyle: short
+      hour12: true

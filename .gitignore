@@ -1,0 +1,5 @@
+raw/
+*.env
+*.conf.local
+.DS_Store
+Thumbs.db

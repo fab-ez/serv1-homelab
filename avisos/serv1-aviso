@@ -1,0 +1,71 @@
+#!/bin/bash
+# Avisos de Serv1 al celular via ntfy.
+# Uso: serv1-aviso encendido | apagando | revisar | prueba
+set -u
+CONF=/etc/serv1-avisos.conf
+[ -r "$CONF" ] && . "$CONF"
+TOPIC="${NTFY_TOPIC:?falta NTFY_TOPIC en $CONF}"
+SERVER="${NTFY_SERVER:-https://ntfy.sh}"
+STATE=/var/lib/serv1-avisos
+mkdir -p "$STATE"
+ALEXA_WEBHOOK="${ALEXA_WEBHOOK:-}"
+
+AC_FILE=/sys/class/power_supply/AC/online
+BAT_FILE=/sys/class/power_supply/BAT0/capacity
+ac() { cat "$AC_FILE" 2>/dev/null || echo 1; }
+bat() { cat "$BAT_FILE" 2>/dev/null || echo "?"; }
+
+enviar() { # titulo prioridad etiquetas mensaje
+  curl -fsS -m 15 --retry 3 --retry-delay 5 \
+    -H "Title: $1" -H "Priority: $2" -H "Tags: $3" \
+    -d "$4" "$SERVER/$TOPIC" >/dev/null
+}
+
+alexa() { # mensaje hablado en Alexa, solo de 8:00 a 22:00
+  [ -n "$ALEXA_WEBHOOK" ] || return 0
+  h=$(date +%H); [ "$h" -ge 8 ] && [ "$h" -lt 22 ] || return 0
+  curl -fsS -m 10 -X POST -H "Content-Type: application/json"     -d "{\"mensaje\": \"$1\"}" "$ALEXA_WEBHOOK" >/dev/null 2>&1 || true
+}
+
+case "${1:-revisar}" in
+  encendido)
+    if [ "$(ac)" = 1 ]; then fuente="con corriente"; else fuente="SIN corriente (con bateria)"; fi
+    enviar "Serv1 encendio" default "white_check_mark" \
+      "El servidor arranco y esta en linea. Esta $fuente, bateria al $(bat)%."
+    echo "$(ac)" > "$STATE/ac"; echo 100 > "$STATE/nivel"
+    ;;
+  apagando)
+    enviar "Serv1 se esta apagando" high "warning" \
+      "El servidor se esta apagando. Bateria al $(bat)%, corriente: $( [ "$(ac)" = 1 ] && echo si || echo no )."
+    ;;
+  prueba)
+    enviar "Prueba de Serv1" default "bell" "Si ves esto, los avisos funcionan. Bateria al $(bat)%."
+    ;;
+  revisar)
+    ahora_ac=$(ac); antes_ac=$(cat "$STATE/ac" 2>/dev/null || echo "$ahora_ac")
+    b=$(bat)
+    if [ "$ahora_ac" != "$antes_ac" ]; then
+      if [ "$ahora_ac" = 0 ]; then
+        enviar "Se fue la luz" high "zap" "Serv1 esta funcionando con bateria ($b%). Se apagara solo al 7% y volvera a prender cuando regrese la luz."
+        alexa "Atención: se fue la luz. El servidor está funcionando con batería al $b por ciento."
+      else
+        enviar "Regreso la luz" default "electric_plug" "Serv1 vuelve a tener corriente. Bateria al $b%."
+        alexa "Regresó la luz. El servidor vuelve a tener corriente."
+        echo 100 > "$STATE/nivel"
+      fi
+      echo "$ahora_ac" > "$STATE/ac"
+    fi
+    if [ "$ahora_ac" = 0 ] && [ "$b" != "?" ]; then
+      ultimo=$(cat "$STATE/nivel" 2>/dev/null || echo 100)
+      for umbral in 50 25 15 10; do
+        if [ "$b" -le "$umbral" ] && [ "$ultimo" -gt "$umbral" ]; then
+          prio=default; [ "$umbral" -le 15 ] && prio=urgent
+          enviar "Bateria de Serv1 al $b%" "$prio" "battery" "Sigue sin luz. Al 7% el servidor se apaga de forma segura."
+          [ "$umbral" -le 15 ] && alexa "Aviso: la batería del servidor está al $b por ciento."
+          echo "$umbral" > "$STATE/nivel"
+          break
+        fi
+      done
+    fi
+    ;;
+esac

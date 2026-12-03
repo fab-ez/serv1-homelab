@@ -1,0 +1,6 @@
+# Copia este archivo a /etc/serv1-avisos.conf (permisos 600) y pon tus valores.
+# El "topic" de ntfy funciona como contraseña: usa uno largo y aleatorio.
+NTFY_SERVER=https://ntfy.sh
+NTFY_TOPIC=<TU_TOPIC_ALEATORIO>
+# Opcional: webhook local de Home Assistant para que Alexa hable
+ALEXA_WEBHOOK=http://localhost:8123/api/webhook/<TU_WEBHOOK_ID>

@@ -1,0 +1,14 @@
+[Unit]
+Description=Avisos al celular: encendido y apagado de Serv1
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/serv1-aviso encendido
+ExecStop=/usr/local/bin/serv1-aviso apagando
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

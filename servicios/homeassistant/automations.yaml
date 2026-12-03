@@ -1,0 +1,75 @@
+- id: serv1_alexa_webhook
+  alias: "Serv1: hacer hablar a Alexa (webhook)"
+  description: >-
+    Recibe avisos del servidor. JSON {"mensaje": "texto"} hace hablar a Alexa;
+    {"comando": "apaga la luz"} se lo manda a Alexa como si le hablaras.
+    Opcional: "altavoz" (entidad notify) y "dispositivo" (device_id).
+  mode: queued
+  triggers:
+    - trigger: webhook
+      webhook_id: <TU_WEBHOOK_ID>
+      allowed_methods: [POST]
+      local_only: true
+  actions:
+    - choose:
+        - conditions: "{{ trigger.json.comando is defined }}"
+          sequence:
+            - action: alexa_devices.send_text_command
+              data:
+                device_id: "{{ trigger.json.dispositivo | default('<DEVICE_ID_DE_TU_ALEXA>') }}"
+                text_command: "{{ trigger.json.comando }}"
+      default:
+        - action: notify.send_message
+          target:
+            entity_id: "{{ trigger.json.altavoz | default('notify.kitchen_hablar') }}"
+          data:
+            message: >-
+              {% set m = trigger.json.mensaje | default('Hola, soy tu servidor') %}
+              {% if m.startswith('<speak>') %}{{ m }}{% else %}<speak><lang xml:lang="es-US">{{ m | replace('&', ' y ') | replace('<', '') | replace('>', '') }}</lang></speak>{% endif %}
+
+- id: serv1_luces_anochecer
+  alias: "Luces: encender al anochecer"
+  description: Enciende cuarto, living y cocina (vía Alexa) cuando se pone el sol.
+  mode: single
+  triggers:
+    - trigger: sun
+      event: sunset
+  actions:
+    - repeat:
+        for_each: [cuarto, living, cocina]
+        sequence:
+          - action: alexa_devices.send_text_command
+            data:
+              device_id: <DEVICE_ID_DE_TU_ALEXA>
+              text_command: "turn on {{ repeat.item }}"
+          - delay: 3
+
+- id: serv1_luces_amanecer
+  alias: "Luces: apagar de día"
+  description: Apaga cuarto, living y cocina (vía Alexa) cuando sale el sol.
+  mode: single
+  triggers:
+    - trigger: sun
+      event: sunrise
+  actions:
+    - repeat:
+        for_each: [cuarto, living, cocina]
+        sequence:
+          - action: alexa_devices.send_text_command
+            data:
+              device_id: <DEVICE_ID_DE_TU_ALEXA>
+              text_command: "turn off {{ repeat.item }}"
+          - delay: 3
+
+- id: serv1_luces_cuarto_medianoche
+  alias: "Luces: apagar cuarto a medianoche"
+  description: Apaga la luz del cuarto (vía Alexa) a las 00:00.
+  mode: single
+  triggers:
+    - trigger: time
+      at: "00:00:00"
+  actions:
+    - action: alexa_devices.send_text_command
+      data:
+        device_id: <DEVICE_ID_DE_TU_ALEXA>
+        text_command: "turn off cuarto"

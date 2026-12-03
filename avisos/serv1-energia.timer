@@ -1,0 +1,10 @@
+[Unit]
+Description=Revisar corriente y bateria cada 30 segundos
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=Claude Code Remote Control (Serv1)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=fabian
+WorkingDirectory=/home/fabian/admin
+Environment=PATH=/home/fabian/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/tmux new-session -d -s claude-rc -x 200 -y 50 "/home/fabian/.local/bin/claude remote-control --name Serv1 --permission-mode default"
+ExecStop=/usr/bin/tmux kill-session -t claude-rc
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
